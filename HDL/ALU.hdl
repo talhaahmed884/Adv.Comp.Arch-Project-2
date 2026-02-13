@@ -1,0 +1,49 @@
+CHIP ALU {
+    IN  
+        x[16], y[16],
+        zx,
+        nx,
+        zy,
+        ny,
+        f,
+        no;
+    OUT 
+        out[16],
+        zr,
+        ng;
+
+    PARTS:
+    // handling zx & zy flag
+    Mux16(a=x, b=false, sel=zx, out=outZx);
+    Mux16(a=y, b=false, sel=zy, out=outZy);
+
+    // preprocessing for nx & ny flag
+    Not16(in=outZx, out=outZxNot);
+    Not16(in=outZy, out=outZyNot);
+
+    // handling nx & ny flag
+    Mux16(a=outZx, b=outZxNot, sel=nx, out=outNx);
+    Mux16(a=outZy, b=outZyNot, sel=ny, out=outNy);
+
+    // preprocessing for f flag
+    Add16(a=outNx, b=outNy, out=outFAdd);
+    And16(a=outNx, b=outNy, out=outFAnd);
+
+    // handling f flag
+    Mux16(a=outFAnd, b=outFAdd, sel=f, out=outF);
+
+    // preprocessing for no flag
+    Not16(in=outF, out=outFNot);
+
+    // handle no & ng flag
+    Mux16(a=outF, b=outFNot, sel=no, out=out, out[15]=ng, 
+    out[0..7]=outFirstHalf, out[0..7]=outSecondHalf);
+
+    // preprocessing for zr flag
+    Or8Way(in=outFirstHalf, out=outZrFirst);
+    Or8Way(in=outSecondHalf, out=outZrSecond);
+    Or(a=outZrFirst, b=outZrSecond, out=outZr);
+
+    // handling zr flag
+    Not(in=outZr, out=zr);
+}
